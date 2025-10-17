@@ -95,9 +95,10 @@ export default class PlayerInfo extends Component<Props> {
       return this.renderMissingPlayer();
     }
 
-    const { user, score, lines } = player;
+    const { user, score, lines, combo } = player;
     const showWins = typeof wins === 'number';
     const humanizedScore = humanizeNumber(score);
+    const showCombo = combo > 0;
 
     return (
       <div className="player-info">
@@ -115,10 +116,16 @@ export default class PlayerInfo extends Component<Props> {
             <div className="label vcentered">Score</div>
             <div className="value vcentered">{humanizedScore}</div>
           </div>
-          {!showWins && (
+          {!showWins && !showCombo && (
             <div className="score-row">
               <div className="label vcentered">Lines</div>
               <div className="value vcentered">{lines}</div>
+            </div>
+          )}
+          {!showWins && showCombo && (
+            <div className="score-row combo-row">
+              <div className="label vcentered">Combo</div>
+              <div className="value vcentered combo-value">{combo}x</div>
             </div>
           )}
         </div>
@@ -206,6 +213,34 @@ export default class PlayerInfo extends Component<Props> {
             max-width: 100%;
             top: 50%;
             transform: translate(0, -40%);
+          }
+
+          .combo-row {
+            animation: comboPulse 0.5s ease-in-out;
+          }
+
+          .combo-value {
+            color: #f39c12;
+            font-weight: 600;
+            animation: comboGlow 1s ease-in-out infinite;
+          }
+
+          @keyframes comboPulse {
+            0%, 100% {
+              transform: scale(1);
+            }
+            50% {
+              transform: scale(1.05);
+            }
+          }
+
+          @keyframes comboGlow {
+            0%, 100% {
+              text-shadow: 0 0 5px rgba(243, 156, 18, 0.5);
+            }
+            50% {
+              text-shadow: 0 0 15px rgba(243, 156, 18, 0.8);
+            }
           }
         `}</style>
       </div>

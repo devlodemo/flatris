@@ -5,6 +5,8 @@ import { getCurPlayer, getOtherPlayer } from 'shared/reducers/game';
 import Flash from '../effects/Flash';
 import Quake from '../effects/Quake';
 import GamePanel from '../GamePanel/GamePanel';
+import ComboDisplay from '../ComboDisplay';
+import ParticleEffects from '../ParticleEffects';
 import Well from './Well';
 
 import type { Node } from 'react';
@@ -27,6 +29,14 @@ class GamePreview extends Component<Props> {
     const { curUser, game, screen, onSelectP2, showFooter } = this.props;
     const curPlayer = getCurPlayer(game, curUser);
     const otherPlayer = getOtherPlayer(game, curPlayer);
+    
+    // Show combo display when combo > 1 and blocks were just cleared
+    const showCombo = curPlayer.combo > 1 && curPlayer.blocksCleared.length > 0;
+    
+    // Trigger particles on line clears
+    const triggerParticles = curPlayer.blocksCleared.length > 0;
+    const particleType = curPlayer.blocksCleared.length === 4 ? 'tetris' : 
+                        curPlayer.combo >= 3 ? 'combo' : 'combo';
 
     return (
       <Quake player1={curPlayer} player2={otherPlayer}>
@@ -35,6 +45,8 @@ class GamePreview extends Component<Props> {
             <div className="enemy-well">{this.renderWell(otherPlayer)}</div>
           )}
           <Flash player={curPlayer}>{this.renderWell(curPlayer)}</Flash>
+          <ComboDisplay combo={curPlayer.combo} show={showCombo} />
+          <ParticleEffects trigger={triggerParticles} type={particleType} />
         </div>
         {screen}
         <div className="side-container">

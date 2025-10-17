@@ -7,6 +7,7 @@ import {
   DROP_FRAMES_DEFAULT,
   DROP_FRAMES_DECREMENT,
   LINE_CLEAR_BONUSES,
+  COMBO_MULTIPLIERS,
 } from '../constants/grid';
 import { SHAPES, COLORS } from '../constants/tetromino';
 import {
@@ -414,6 +415,9 @@ export function getBlankPlayer(gameId: GameId, user: User): Player {
     status: 'PENDING',
     losses: 0,
     ...getBlankPlayerRound({ gameId }),
+    // Persistent fields across rounds
+    achievements: [],
+    maxCombo: 0,
   };
 }
 
@@ -436,6 +440,12 @@ export function getBlankPlayerRound({
     ...getNextPlayerTetromino({ gameId, round, drops }),
     dropAcceleration: false,
     ...getBlankPlayerEffects(),
+    // New engagement fields
+    combo: 0,
+    activePowerUp: null,
+    powerUpActive: false,
+    tetrises: 0,
+    blocksTransferred: 0,
   };
 }
 
@@ -571,21 +581,47 @@ export function getGameActionOffset(game: Game, action: GameAction): number {
 function rewardClearedBlocks(game: Game, userId: UserId): Game {
   const { dropFrames } = game;
   const player = getPlayer(game, userId);
-  const { score, lines, blocksCleared, dropAcceleration } = player;
+  const { score, lines, blocksCleared, dropAcceleration, combo, maxCombo, tetrises } = player;
 
   // TODO: Calculate cells in Tetromino. All current Tetrominoes have 4 cells
   const cells = 4;
 
-  // Rudimentary scoring logic, no T-Spin and combo bonuses
+  // Rudimentary scoring logic with combo bonuses
   let points = dropAcceleration ? cells * 2 : cells;
+  let newCombo = combo;
+  let newMaxCombo = maxCombo;
+  let newTetrises = tetrises;
+  
   if (blocksCleared.length) {
+    // Base line clear bonus
     points += LINE_CLEAR_BONUSES[blocksCleared.length - 1] * (lines + 1);
+    
+    // Combo multiplier (increases with consecutive clears)
+    newCombo = combo + 1;
+    const multiplierIndex = Math.min(newCombo - 1, COMBO_MULTIPLIERS.length - 1);
+    points = Math.floor(points * COMBO_MULTIPLIERS[multiplierIndex]);
+    
+    // Track max combo
+    if (newCombo > maxCombo) {
+      newMaxCombo = newCombo;
+    }
+    
+    // Track Tetrises (4 lines at once)
+    if (blocksCleared.length === 4) {
+      newTetrises = tetrises + 1;
+    }
+  } else {
+    // Reset combo when no lines cleared
+    newCombo = 0;
   }
 
   return {
     ...updatePlayer(game, userId, {
       score: score + points,
       lines: lines + blocksCleared.length,
+      combo: newCombo,
+      maxCombo: newMaxCombo,
+      tetrises: newTetrises,
     }),
     // Increase speed whenever a line is cleared (fast game)
     dropFrames: blocksCleared.length
@@ -615,10 +651,17 @@ function sendClearedBlocksToEnemy(
     getBlocksFromGridRows(unclearedGrid, rowsCleared),
     getNextCellId(enemy)
   );
+  
+  // Count blocks transferred for achievement tracking
+  const blocksCount = blocksPending.flat().filter(Boolean).length;
 
-  return updatePlayer(game, enemy.user.id, {
+  let newGame = updatePlayer(game, enemy.user.id, {
     blocksPending: [...enemy.blocksPending, ...blocksPending],
     flashNay: altFlashClass(flashNay),
+  });
+  
+  return updatePlayer(newGame, userId, {
+    blocksTransferred: curPlayer.blocksTransferred + blocksCount,
   });
 }
 

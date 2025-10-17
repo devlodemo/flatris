@@ -29,6 +29,16 @@ export type FlashSuffix = 'a' | 'b';
 
 export type QuakeSuffix = 'a1' | 'a2' | 'a3' | 'a4' | 'b1' | 'b2' | 'b3' | 'b4';
 
+export type PowerUp = 'lightning' | 'swap' | 'slowmo' | 'shield' | 'bomb';
+
+export type Achievement = {
+  id: string,
+  name: string,
+  description: string,
+  earned: boolean,
+  timestamp?: number,
+};
+
 export type Player = {
   user: User,
   lastActionId: ActionId,
@@ -51,6 +61,14 @@ export type Player = {
   flashNay: ?FlashSuffix,
   quake: ?QuakeSuffix,
   ping: ?number,
+  // New fields for engagement features
+  combo: number,
+  maxCombo: number,
+  activePowerUp: ?PowerUp,
+  powerUpActive: boolean,
+  achievements: Array<Achievement>,
+  tetrises: number,
+  blocksTransferred: number,
 };
 
 export type GameId = string;
